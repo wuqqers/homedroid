@@ -2293,6 +2293,7 @@ const DASH_ROWS = [
   ['Store', 'Loja', 'المتجر', 'Магазин', 'Store', 'Mağaza'],
   ['App Store', 'Loja de apps', 'متجر التطبيقات', 'Магазин приложений', 'App-Store', 'Uygulama Mağazası'],
   ['Featured', 'Em destaque', 'مميز', 'Рекомендуемое', 'Empfohlen', 'Öne çıkan'],
+  ['Details', 'Detalhes', 'التفاصيل', 'Подробности', 'Details', 'Ayrıntılar'],
   ['Automation & AI', 'Automação e IA', 'الأتمتة والذكاء الاصطناعي', 'Автоматизация и ИИ', 'Automatisierung & KI', 'Otomasyon ve YZ'],
   ['Install apps and services on your phone. Everything runs locally, with one-tap updates.', 'Instale apps e serviços no seu celular. Tudo roda localmente, com atualizações em um toque.', 'ثبّت التطبيقات والخدمات على هاتفك. يعمل كل شيء محليًا، مع تحديثات بلمسة واحدة.', 'Устанавливайте приложения и службы на телефон. Всё работает локально, обновления — в одно касание.', 'Installiere Apps und Dienste auf deinem Handy. Alles läuft lokal, mit Updates per Fingertipp.', 'Telefonuna uygulamalar ve hizmetler kur. Her şey yerelde çalışır, güncellemeler tek dokunuşla yapılır.'],
   ['Search', 'Buscar', 'بحث', 'Поиск', 'Suchen', 'Ara'],
@@ -5617,6 +5618,7 @@ function modCard(x) {
     ${x.id === 'tailscale' && x.enabled ? tailscaleInfo(x.tailscale) : ''}
     <div class="mod-foot">
       ${!x.installed ? `<button class="btn primary sm" data-act="install" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('download')}Install</button>` : ''}
+      <button class="btn ghost sm" data-act="modDetails" data-id="${esc(x.id)}">${icon('book')}${esc(typeof t === 'function' ? t('Details') : 'Details')}</button>
       ${x.id === 'camera' && x.enabled ? `<a class="btn sm" href="#camera">${icon('camera')}Open IPCam</a>` : ''}
       ${x.id === 'ai' && x.enabled ? `<a class="btn sm" href="#ai">${icon('sparkle')}Open AI</a>` : ''}
       ${x.id === 'wol' && x.enabled ? `<a class="btn sm" href="#wol">${icon('power')}Open</a>` : ''}
@@ -5715,6 +5717,28 @@ async function renderModules() {
   drawModuleList();
 }
 const findMod = id => [...modules.core, ...modules.apps].find(x => x.id === id);
+function modDetails(id) {
+  const x = findMod(id); if (!x) return;
+  const dlg = $('#modal'), form = $('#modalForm');
+  form.onsubmit = null;
+  const cat = (STORE_CATEGORIES.find(c => c[0] === modCategoryOf(x)) || [])[1] || t('System');
+  const status = !x.installed ? t('Not installed') : (x.state === 'running' ? t('Running') : x.state === 'stopped' || !x.enabled ? t('Stopped') : (x.state || t('Off')));
+  const openable = x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false && !x.loginSetup?.pending;
+  form.innerHTML = `<div class="dlg-head"><div style="display:flex;align-items:center;gap:12px;min-width:0">${moduleAvatar(x.id)}<div style="min-width:0"><h3 id="modalTitle" style="margin:0" translate="no">${esc(x.name)}</h3><div class="hint">${esc(t(cat))} · ${esc(status)}</div></div></div><button class="btn ghost icon" type="button" data-act="closeModal" aria-label="${esc(t('Close'))}">${icon('x')}</button></div>
+    <div class="dlg-body" style="display:grid;gap:12px">
+      <div>${esc(x.description || '')}</div>
+      ${x.image ? `<div class="hint">Image: <span class="mono" translate="no">${esc(x.image)}</span></div>` : ''}
+      <div class="chips">${x.port ? `<span class="chip">${icon('port')}Port ${esc(String(x.port))}</span>` : ''}${x.size ? `<span class="chip">${icon('download')}${esc(x.size)}</span>` : ''}${x.installed ? `<span class="chip">${icon('check')}${esc(status)}</span>` : ''}</div>
+      ${x.update?.status ? `<div class="hint">Update: ${esc(x.update.status)}${x.update.installedVersion ? ` (${esc(x.update.installedVersion)})` : ''}${x.update.availableVersion ? ` → ${esc(x.update.availableVersion)}` : ''}</div>` : ''}
+    </div>
+    <div class="dlg-foot">
+      ${openable ? `<a class="btn primary" href="${appUrl(x.port)}" target="_blank" rel="noopener">${icon('external')}${esc(t('Open'))}</a>` : ''}
+      ${!x.installed ? `<button class="btn primary" type="button" data-act="install" data-id="${esc(x.id)}">${icon('download')}${esc(t('Install'))}</button>` : ''}
+      <button class="btn" type="button" data-act="closeModal">${esc(t('Close'))}</button>
+    </div>`;
+  dlg.returnValue = '';
+  dlg.showModal();
+}
 function libraryCheck(x) {
   if (!x.storageLabel) return [];
   const shared = x.sharedWith?.length ? ` ${x.sharedWith.join(', ')} uses it too.` : '';
@@ -7633,6 +7657,7 @@ const ACT = {
   theme() { cycleMode(); },
   async logout() { await api('logout', {method: 'POST'}).catch(() => {}); showLogin(); },
   logs: b => showLogs(b.dataset.svc, b.dataset.name),
+  closeModal: () => { const d = $('#modal'); if (d?.open) d.close(); },
   closeLogs: () => $('#logs').close(),
   guide: b => showGuide(b.dataset.id),
   guideGo: b => showGuide(guide.id, +b.dataset.i),
@@ -7709,6 +7734,7 @@ const ACT = {
     if (b.id === 'modShowAll') $('#modFilter [data-filter="all"]').focus(); // it has just hidden itself
   },
   modCategory: b => { setModCategory(b.dataset.cat); },
+  modDetails: b => modDetails(b.dataset.id),
   setupAppLogin,
   clearMod: b => clearMod(findMod(b.dataset.id)),
   removeMod: b => removeMod(findMod(b.dataset.id)),
@@ -13584,7 +13610,7 @@ const viewerCopy = {
 };
 const viewerText = () => viewerCopy[moduleConnectionLocale()] || viewerCopy.en;
 /** Buttons a viewer may still press: look and feel, signing out and closing dialogs. */
-const VIEWER_ACTS = new Set(['modFilter', 'modCategory', 'theme', 'themeMode', 'logout', 'toggleJob', 'retry', 'closeLogs', 'closeGuide', 'guide', 'guideGo', 'guideStep', 'closePreview', 'liveClose']);
+const VIEWER_ACTS = new Set(['modFilter', 'modCategory', 'modDetails', 'closeModal', 'theme', 'themeMode', 'logout', 'toggleJob', 'retry', 'closeLogs', 'closeGuide', 'guide', 'guideGo', 'guideStep', 'closePreview', 'liveClose']);
 const viewerBlocks = act => document.documentElement.dataset.role === 'viewer' && !VIEWER_ACTS.has(act);
 function setRole(role) {
   const on = role === 'viewer', t = viewerText();
