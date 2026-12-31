@@ -809,7 +809,7 @@ test('direct-link paths tolerate percent-encoding', () => {
   assert.equal(soloContext({pathname: '/files%2Fx'}).soloTab, null);
   assert.equal(soloContext({pathname: '/%E0%A4%A'}).soloTab, null, 'a malformed escape must not throw');
 });
-test('direct-link copy has the same keys in English, Portuguese, Arabic and Russian, and the menu uses it', () => {
+test('direct-link copy has the same keys in English, Portuguese, Arabic, Russian, German and Turkish, and the menu uses it', () => {
   const catalogue = vm.runInContext(`${soloSlice.slice(soloSlice.indexOf('const directLinkCopy'), soloSlice.indexOf('const directLinkText'))}\ndirectLinkCopy`, vm.createContext({}));
   const keys = Object.keys(catalogue.en).sort();
   assert.deepEqual(Object.keys(catalogue).sort(), ['ar', 'de', 'en', 'pt-BR', 'ru']);

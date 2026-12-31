@@ -18,7 +18,7 @@ test('defaults survive sanitizing unchanged and are versioned', () => {
   const d = A.defaultPrefs();
   assert.equal(d.v, 1);
   assert.deepEqual(A.sanitizePrefs(JSON.parse(JSON.stringify(d))), d);
-  assert.deepEqual(d.dash.list[0].widgets.map(w => w.type), ['health', 'vitals', 'reach', 'services']);
+  assert.deepEqual(d.dash.list[0].widgets.map(w => w.type), ['battery', 'device', 'apps']);
   assert.ok(A.prefsBytes(d) < A.PREFS_MAX_BYTES / 20);
 });
 test('migration: nothing, garbage, the legacy theme key and unversioned prefs', () => {
@@ -39,8 +39,8 @@ test('validation clamps every field to its allowed values', () => {
     oled: {idleMin: 9999, shift: 'yes'}, units: {clock: '99', temp: 'k', bytes: 'z'}, motion: 'x', nav: {title: 'x'.repeat(200), hidden: 'a', links: [{label: 'x', url: 'javascript:alert(1)'}, {label: 'ok', url: 'https://example.com/a'}]}});
   const d = A.defaultPrefs();
   assert.equal(p.theme.skin, d.theme.skin); assert.equal(p.theme.accent, ''); assert.equal(p.theme.radius, 'rounded');
-  assert.equal(p.font.ui, 'system'); assert.equal(p.font.scale, 125); assert.equal(p.font.hw, 650); assert.equal(p.font.uiCustom, 'Evil backgroundurlx'); // no quotes, colons, parentheses or semicolons survive
-  assert.equal(p.font.tnum, false); assert.equal(p.layout.shell, 'sidebar'); assert.equal(p.oled.idleMin, 120); assert.equal(p.oled.shift, true);
+  assert.equal(p.font.ui, 'khome'); assert.equal(p.font.scale, 125); assert.equal(p.font.hw, 650); assert.equal(p.font.uiCustom, 'Evil backgroundurlx'); // no quotes, colons, parentheses or semicolons survive
+  assert.equal(p.font.tnum, false); assert.equal(p.layout.shell, 'home'); assert.equal(p.oled.idleMin, 120); assert.equal(p.oled.shift, true);
   assert.equal(p.units.clock, '24'); assert.equal(p.units.bytes, 'legacy'); assert.equal(p.nav.title.length, 40);
   assert.deepEqual(p.nav.hidden, []); assert.deepEqual(p.nav.links.map(l => l.url), ['https://example.com/a']);
   assert.equal(A.sanitizePrefs({theme: {accent: '#ABCDEF'}}).theme.accent, '#abcdef');
@@ -70,7 +70,7 @@ test('system mode follows the light/dark pair; fixed mode ignores the device', (
   assert.equal(A.resolveSkin(p, true), 'midnight'); assert.equal(A.resolveSkin(p, false), 'paper');
   p.theme.mode = 'fixed'; p.theme.skin = 'oled';
   assert.equal(A.resolveSkin(p, false), 'oled');
-  assert.equal(A.sanitizePrefs({theme: {light: 'oled', dark: 'paper'}}).theme.light, 'homedroid-light'); // pairs keep their nature
+  assert.equal(A.sanitizePrefs({theme: {light: 'oled', dark: 'paper'}}).theme.light, 'khome-light'); // pairs keep their nature
 });
 test('accent colours are nudged to AA on the theme surface and get a readable foreground', () => {
   for (const skin of A.SKINS) for (const hex of ['#ffff00', '#0000ff', '#808080', '#ff00ff', '#6366f1', '#14b8a6', '#f59e0b']) {
@@ -95,7 +95,8 @@ test('reflow wraps rows without overlap', () => {
   assert.deepEqual(A.reflow([]), []);
 });
 test('moving, resizing, adding and removing widgets', () => {
-  const list = A.defaultPrefs().dash.list[0].widgets, ids = l => l.map(w => w.id);
+  const list = [{id:'health',type:'health',size:'XL',title:'',node:null,refresh:0,cfg:{}},{id:'vitals',type:'vitals',size:'XL',title:'',node:null,refresh:0,cfg:{}},{id:'reach',type:'reach',size:'XL',title:'',node:null,refresh:0,cfg:{}},{id:'services',type:'services',size:'XL',title:'',node:null,refresh:0,cfg:{}}];
+  const ids = l => l.map(w => w.id);
   assert.deepEqual(ids(A.moveWidget(list, 'vitals', -1)), ['vitals', 'health', 'reach', 'services']);
   assert.deepEqual(ids(A.moveWidget(list, 'health', -1)), ids(list)); assert.deepEqual(ids(A.moveWidget(list, 'services', 1)), ids(list));
   assert.deepEqual(ids(A.moveWidgetTo(list, 'services', 0)), ['services', 'health', 'vitals', 'reach']);
@@ -123,7 +124,7 @@ test('presets combine layout, theme and font and always validate', () => {
   }
   const kiosk = A.applyPreset(A.defaultPrefs(), 'kiosk');
   assert.equal(kiosk.layout.shell, 'kiosk'); assert.equal(kiosk.theme.skin, 'oled'); assert.equal(kiosk.oled.shift, true); assert.equal(kiosk.oled.idleMin, 5);
-  assert.equal(A.applyPreset(A.defaultPrefs(), 'nope').layout.shell, 'sidebar');
+  assert.equal(A.applyPreset(A.defaultPrefs(), 'nope').layout.shell, 'home');
 });
 test('OLED pixel shift walks a small ring, one step a minute, and returns to the start', () => {
   const pts = Array.from({length: 8}, (_, m) => A.shiftOffset(m));
@@ -166,14 +167,14 @@ test('rotating widgets is a permutation; units and clock format', () => {
 const cssOf = id => { const m = new RegExp(`(?:^|[\\n,]\\s*)(?::root, )?\\[data-skin="${id}"\\] \\{ ([^}]*)\\}`).exec(html.split('</style>')[0]); return m && Object.fromEntries([...m[1].matchAll(/(--)?([\w-]+): ([^;]+);/g)].map(x => [x[2], x[3].trim()])); };
 test('13 original themes, each with the full token set and matching preview colours', () => {
   assert.ok(A.SKINS.length >= 12); assert.equal(new Set(A.SKINS.map(s => s.id)).size, A.SKINS.length);
-  for (const id of ['homedroid-dark', 'homedroid-light', 'oled', 'midnight', 'forest', 'ember', 'nordic', 'paper', 'solar', 'contrast-dark', 'contrast-light', 'terminal', 'lavender', 'el-capitane', 'el-capitane-dark']) assert.ok(A.SKINS.some(s => s.id === id), id);
+  for (const id of ['khome-light', 'khome-dark', 'homedroid-dark', 'homedroid-light', 'oled', 'midnight', 'forest', 'ember', 'nordic', 'paper', 'solar', 'contrast-dark', 'contrast-light', 'terminal', 'lavender', 'el-capitane', 'el-capitane-dark']) assert.ok(A.SKINS.some(s => s.id === id), id);
   for (const s of A.SKINS) {
     const t = cssOf(s.id); assert.ok(t, 'css for ' + s.id);
     for (const k of ['bg', 'surface', 'surface-2', 'line', 'line-2', 'text', 'text-2', 'muted', 'accent', 'on-accent', 'ok', 'warn', 'bad', 'on-danger', 'code', 'term-bg', 'term-fg', 'color-scheme']) assert.ok(t[k], `${s.id} --${k}`);
     assert.equal(t['color-scheme'], s.dark ? 'dark' : 'light');
     assert.deepEqual([t.bg, t.surface, t.text, t.accent], [s.bg, s.surface, s.text, s.accent], s.id + ' preview colours');
   }
-  assert.equal(A.SKINS.filter(s => s.dark).length >= 7 && A.SKINS.filter(s => !s.dark).length >= 5, true);
+  assert.equal(A.SKINS.filter(s => s.dark).length >= 8 && A.SKINS.filter(s => !s.dark).length >= 6, true);
 });
 test('every theme passes WCAG AA for text, accents, status colours, borders and the terminal', () => {
   for (const s of A.SKINS) {
@@ -198,7 +199,7 @@ test('font choices, layouts and appearance attributes all have CSS behind them',
   for (const o of ['list', 'big', 'bento']) assert.match(html, new RegExp(`html\\[data-ov="${o}"\\]`), o);
   for (const [k, vals] of Object.entries({radius: ['sharp', 'pill'], density: ['compact', 'spacious'], shadow: ['flat', 'elevated'], bg: ['gradient', 'mesh', 'grain'], width: ['fixed', 'full']})) for (const v of vals) assert.match(html, new RegExp(`html\\[data-${k}="${v}"\\]`), k + v);
   assert.match(html, /--fs: var\(--fscale\)/);
-  assert.doesNotMatch(html.split('</style>')[0], /url\(['"]?(?:https?:|data:|\/\/)/); // no external or data: assets: the CSP forbids them
+  assert.doesNotMatch(html.split('</style>')[0], /url\((['"]?)(?!data:font\/woff2(?:;base64)?,)\1(?:https?:|data:|\/\/)/); // no external assets; only embedded woff2 fonts may use data: URIs
 });
 test('navigation groups and reserved slots are in place for new pages', () => {
   const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
