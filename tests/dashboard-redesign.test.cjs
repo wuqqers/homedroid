@@ -812,8 +812,8 @@ test('direct-link paths tolerate percent-encoding', () => {
 test('direct-link copy has the same keys in English, Portuguese, Arabic, Russian, German and Turkish, and the menu uses it', () => {
   const catalogue = vm.runInContext(`${soloSlice.slice(soloSlice.indexOf('const directLinkCopy'), soloSlice.indexOf('const directLinkText'))}\ndirectLinkCopy`, vm.createContext({}));
   const keys = Object.keys(catalogue.en).sort();
-  assert.deepEqual(Object.keys(catalogue).sort(), ['ar', 'de', 'en', 'pt-BR', 'ru']);
-  for (const lang of ['pt-BR', 'ar', 'ru', 'de']) assert.deepEqual(Object.keys(catalogue[lang]).sort(), keys, lang);
+  assert.deepEqual(Object.keys(catalogue).sort(), ['ar', 'de', 'en', 'pt-BR', 'ru', 'tr']);
+  for (const lang of ['pt-BR', 'ar', 'ru', 'de', 'tr']) assert.deepEqual(Object.keys(catalogue[lang]).sort(), keys, lang);
   const t = soloContext({pathname: '/', language: 'pt-BR'});
   t.contextmenu({target: {closest: () => t.link('ai')}, preventDefault() {}});
   assert.deepEqual([...t.menus[0].items].map(i => i.label), ['Abrir em nova guia', 'Copiar link direto']);
