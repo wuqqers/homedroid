@@ -31,7 +31,7 @@ deck and a wireless webcam through Homedroid Desktop. Free software, built by Su
 - **A second life for spare Android phones.** Give the phone collecting dust in a drawer a new job as a home server for file sharing, Jellyfin, or photo backups.
 - **Self-hosted tools for small teams.** Run lightweight internal web apps, team dashboards, and intranet pages for your small business on a spare Android phone. Your team can open them in a browser on the office network.
 
-<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Homedroid 0.9.6 web dashboard: an old Android phone home server, Forest theme, server health and live vitals">
+<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Homedroid web dashboard: KHome home screen with device status, live vitals, and apps">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
 mock API data, not hardware benchmarks. Last updated: 26 December 2026.*
