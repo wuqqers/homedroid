@@ -8616,17 +8616,20 @@ const PAINT = {
       return ar-br || (a.name||'').localeCompare(b.name||'');
     });
     if (!items.length) { setHTML(el, wEmpty('modules', t('No apps running.'), '#modules', t('Explore modules'))); return; }
-    const statusLabel = st => st === 'running' ? t('Running') : (st === 'failed' || st === 'backoff') ? t('Error') : (st === 'starting') ? t('Starting') : (st === 'stopping') ? t('Stopping') : (st === 'off' || st === 'stopped') ? t('Stopped') : t('Off');
+    const statusLabel = (x) => { const sg=x.sleepGuard||{}; if (sg.enabled && sg.state==='sleeping') return t('Sleeping'); if (sg.enabled && sg.state==='waking') return t('Waking'); const st=x.state || (x.enabled ? 'stopped' : 'off'); return st === 'running' ? t('Running') : (st === 'failed' || st === 'backoff') ? t('Error') : (st === 'starting') ? t('Starting') : (st === 'stopping') ? t('Stopping') : (st === 'off' || st === 'stopped') ? t('Stopped') : t('Off'); };
     setHTML(el, '<div class="apps-grid">' + items.map(x => {
+      const sg = x.sleepGuard || {};
+      const sleeping = sg.enabled && sg.state === 'sleeping';
+      const waking = sg.enabled && sg.state === 'waking';
       const running = x.state === 'running';
       const st = x.state || (x.enabled ? 'stopped' : 'off');
-      const dot = running ? 'running' : (st === 'failed' || st === 'backoff') ? 'failed' : (st === 'starting' || st === 'stopping') ? 'warn' : 'off';
-      const openable = running && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false && !x.loginSetup?.pending;
+      const dot = running ? 'running' : (sleeping || waking) ? 'warn' : (st === 'failed' || st === 'backoff') ? 'failed' : (st === 'starting' || st === 'stopping') ? 'warn' : 'off';
+      const openable = x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false && !x.loginSetup?.pending && (running || sleeping || waking);
       const href = openable ? appUrl(x.port) : '#modules';
       const target = openable ? ' target="_blank" rel="noopener"' : '';
       const iconHtml = moduleAvatar(x.id);
-      const sLabel = statusLabel(st);
-      return '<div class="app-tile" data-app-id="'+esc(x.id)+'" data-app-name="'+esc(x.name)+'" data-app-svc="'+esc((x.services && x.services[0]) || x.id)+'" data-app-state="'+esc(st)+'" data-app-enabled="'+(x.enabled?'1':'0')+'" data-app-open="'+esc(openable?appUrl(x.port):'')+'">'
+      const sLabel = statusLabel(x);
+      return '<div class="app-tile" data-app-id="'+esc(x.id)+'" data-app-name="'+esc(x.name)+'" data-app-svc="'+esc((x.services && x.services[0]) || x.id)+'" data-app-state="'+esc(st)+'" data-app-enabled="'+(x.enabled?'1':'0')+'" data-app-open="'+esc(openable?appUrl(x.port):'')+'" data-sg="'+(sg.enabled?'1':'0')+'">'
         + '<a class="app-open" href="'+esc(href)+'"'+target+' aria-label="'+esc(x.name)+'">'
         + '<span class="app-icon">'+iconHtml+'<span class="app-dot '+dot+'"></span></span>'
         + '<span class="app-name" translate="no">'+esc(x.name)+'</span>'
@@ -8858,10 +8861,12 @@ Object.assign(ACT, {
     const id = tile.dataset.appId, name = tile.dataset.appName, svc = tile.dataset.appSvc || id;
     const state = tile.dataset.appState, enabled = tile.dataset.appEnabled === '1';
     const openUrl = tile.dataset.appOpen;
+    const sg = tile.dataset.sg === '1';
     const items = [];
     if (openUrl) items.push({icon:'external', label:t('Open'), run: () => window.open(openUrl, '_blank', 'noopener')});
     if (enabled) items.push({icon:'power', label: t('Stop'), run: () => run(api('modules/' + encodeURIComponent(id) + '/disable', {method:'POST'}), t('Stopped') + ': ' + name)});
     else items.push({icon:'play', label: t('Start'), run: () => run(api('modules/' + encodeURIComponent(id) + '/enable', {method:'POST'}), t('Running') + ': ' + name)});
+    items.push({icon:'settings', label: sg ? (t('Sleep guard') + ': ' + t('On')) : t('Sleep when idle'), run: () => run(api('modules/' + encodeURIComponent(id) + '/' + (sg ? 'sleep-guard-off' : 'sleep-guard-on'), {method:'POST'}), t('Sleep guard'))});
     items.push({icon:'logs', label: t('Logs'), run: () => ACT.logs({dataset:{svc: svc, name}})});
     items.push({icon:'settings', label: t('Settings'), run: () => { location.hash = '#modules'; }});
     openMenu(b, items);
