@@ -9,8 +9,18 @@ class SleepGuardCoreTest {
     @Test
     fun normalizeMinutesClamps() {
         assertEquals(SleepGuardCore.DEFAULT_MINUTES, SleepGuardCore.normalizeMinutes(0))
+        assertEquals(SleepGuardCore.DEFAULT_MINUTES, SleepGuardCore.normalizeMinutes(-5))
         assertEquals(1, SleepGuardCore.normalizeMinutes(1))
         assertEquals(240, SleepGuardCore.normalizeMinutes(999))
+    }
+
+    @Test
+    fun resolveMinutesUsesOverrideOrFallback() {
+        assertEquals(30, SleepGuardCore.resolveMinutes(30, 15))
+        assertEquals(15, SleepGuardCore.resolveMinutes(null, 15))
+        assertEquals(SleepGuardCore.DEFAULT_MINUTES, SleepGuardCore.resolveMinutes(0, 15))
+        assertEquals(240, SleepGuardCore.resolveMinutes(999, 15))
+        assertEquals(SleepGuardCore.DEFAULT_MINUTES, SleepGuardCore.resolveMinutes(null, 0))
     }
 
     @Test

@@ -324,6 +324,18 @@ class Config(ctx: Context) {
         get() = SleepGuardCore.normalizeMinutes(prefs.getInt("sleep_guard_minutes", SleepGuardCore.DEFAULT_MINUTES))
         set(v) = prefs.edit().putInt("sleep_guard_minutes", SleepGuardCore.normalizeMinutes(v)).apply()
 
+    /** Optional per-app sleep guard timeout; null uses the global default. */
+    fun sleepGuardMinutesFor(id: String): Int {
+        val raw = prefs.getInt("sleepguard_minutes.$id", -1)
+        val override = if (raw < 0) null else raw
+        return SleepGuardCore.resolveMinutes(override, sleepGuardMinutes)
+    }
+
+    fun setSleepGuardMinutesFor(id: String, minutes: Int?) = prefs.edit().apply {
+        if (minutes == null) remove("sleepguard_minutes.$id")
+        else putInt("sleepguard_minutes.$id", SleepGuardCore.normalizeMinutes(minutes))
+    }.apply()
+
     /** When the dashboard password was last used as a Bearer token (deprecated); 0 never. */
     var passwordBearerUsed: Long
         get() = prefs.getLong("password_bearer_used", 0)

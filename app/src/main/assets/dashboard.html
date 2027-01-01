@@ -819,8 +819,28 @@ html[data-layout="home"] #dock a span { line-height: 1.2; white-space: nowrap; }
 .apps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px 4px; align-items: start; }
 .app-tile { position: relative; display: flex; flex-direction: column; align-items: center; border-radius: 14px; }
 .app-open { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 8px; width: 100%; border-radius: 14px; color: var(--text); text-decoration: none; min-height: 96px; }
+button.app-open { border: 0; background: transparent; font: inherit; cursor: pointer; }
 .app-open:hover { background: var(--hover); text-decoration: none; }
 .app-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sg-tile .app-icon { background: color-mix(in srgb, var(--accent) 10%, var(--surface-2)); border-color: color-mix(in srgb, var(--accent) 18%, var(--line)); color: var(--accent); }
+.sg-tile .app-status { color: var(--muted); }
+.sg-wiz { display: flex; flex-direction: column; gap: 14px; }
+.sg-pick { display: flex; flex-direction: column; gap: 8px; max-height: min(46vh, 420px); overflow: auto; padding: 2px; }
+.sg-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); cursor: pointer; text-align: start; font: inherit; }
+.sg-opt:hover { background: var(--hover); border-color: var(--line-2); }
+.sg-opt[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
+.sg-opt-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; flex: none; overflow: hidden; }
+.sg-opt-icon img { width: 24px; height: 24px; object-fit: contain; }
+.sg-opt-icon .i { width: 20px; height: 20px; }
+.sg-opt-body { min-width: 0; flex: 1; }
+.sg-opt-name { font-weight: 600; font-size: var(--text-sm); }
+.sg-opt-meta { font-size: var(--text-xs); color: var(--muted); margin-top: 2px; }
+.sg-opt-mark { color: var(--accent); flex: none; }
+.sg-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.sg-presets button { min-width: 56px; }
+.sg-summary { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.sg-summary .grow { min-width: 0; }
+.sg-muted { color: var(--muted); font-size: var(--text-sm); }
 .app-icon { position: relative; width: 56px; height: 56px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); display: grid; place-items: center; color: var(--text); }
 .app-icon .module-avatar { width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; background: transparent; }
 .app-icon img { width: 36px; height: 36px; object-fit: contain; }
@@ -2350,6 +2370,18 @@ const DASH_ROWS = [
   ['Waking', 'Ativando', 'يستيقظ', 'Пробуждение', 'Wacht auf', 'Uyanıyor'],
   ['Idle timeout (minutes)', 'Tempo limite ocioso (minutos)', 'مهلة الخمول (دقائق)', 'Тайм-аут простоя (минуты)', 'Leerlauf-Zeitlimit (Minuten)', 'Boşta kalma süresi (dakika)'],
   ['App sleep guard', 'Proteção de suspensão de apps', 'حارس سكون التطبيقات', 'Страж сна приложений', 'App-Ruhewächter', 'Uygulama uyku bekçisi'],
+  ['Set up', 'Configurar', 'إعداد', 'Настроить', 'Einrichten', 'Ayarla'],
+  ['%1 guarded', {one: '%1 protegido', other: '%1 protegidos'}, {one: 'محمي %1', other: '%1 محمية'}, {one: '%1 защищён', few: '%1 защищено', many: '%1 защищено', other: '%1 защищено'}, {one: '%1 geschützt', other: '%1 geschützt'}, {one: '%1 korumalı', other: '%1 korumalı'}],
+  ['Choose an app', 'Escolha um app', 'اختر تطبيقًا', 'Выберите приложение', 'App auswählen', 'Bir uygulama seçin'],
+  ['Choose an installed app to sleep when it is idle.', 'Escolha um app instalado para suspender quando estiver ocioso.', 'اختر تطبيقًا مثبتًا ليُوقَف عند الخمول.', 'Выберите установленное приложение, которое будет засыпать при простое.', 'Wähle eine installierte App aus, die bei Inaktivität schlafen soll.', 'Boştayken uyutulacak yüklü bir uygulama seçin.'],
+  ['How long should it stay idle before sleeping?', 'Quanto tempo deve ficar ocioso antes de suspender?', 'كم من الوقت يجب أن يبقى خاملًا قبل السكون؟', 'Сколько времени оно должно простаивать перед сном?', 'Wie lange soll es inaktiv sein, bevor es schläft?', 'Uyumadan önce ne kadar süre boşta kalmalı?'],
+  ['No installed apps with a port yet.', 'Ainda não há apps instalados com porta.', 'لا توجد تطبيقات مثبتة بمنفذ بعد.', 'Пока нет установленных приложений с портом.', 'Noch keine installierten Apps mit Port.', 'Henüz bağlantı noktası olan yüklü uygulama yok.'],
+  ['Guarded', 'Protegido', 'محمي', 'Защищено', 'Geschützt', 'Korumalı'],
+  ['Turn off sleep guard', 'Desativar proteção de suspensão', 'إيقاف حارس السكون', 'Выключить страж сна', 'Ruhewächter ausschalten', 'Uyku bekçisini kapat'],
+  ['Sleep guard saved', 'Proteção de suspensão salva', 'تم حفظ حارس السكون', 'Страж сна сохранён', 'Ruhewächter gespeichert', 'Uyku bekçisi kaydedildi'],
+  ['Sleep guard turned off', 'Proteção de suspensão desativada', 'تم إيقاف حارس السكون', 'Страж сна выключен', 'Ruhewächter ausgeschaltet', 'Uyku bekçisi kapatıldı'],
+  ['Default: %1 min', 'Padrão: %1 min', 'الافتراضي: %1 د', 'По умолчанию: %1 мин', 'Standard: %1 Min.', 'Varsayılan: %1 dk'],
+  ['Minutes of inactivity', 'Minutos de inatividade', 'دقائق الخمول', 'Минуты простоя', 'Minuten Inaktivität', 'Hareketsizlik dakikası'],
   ['Search', 'Buscar', 'بحث', 'Поиск', 'Suchen', 'Ara'],
   ['Search apps', 'Buscar apps', 'بحث عن التطبيقات', 'Поиск приложений', 'Apps suchen', 'Uygulama ara'],
   ['Add widget', 'Adicionar widget', 'إضافة عنصر واجهة', 'Добавить виджет', 'Widget hinzufügen', 'Widget ekle'],
@@ -5847,6 +5879,117 @@ async function sleepGuardToggle(x) {
   try { await api(`modules/${encodeURIComponent(x.id)}/${on ? 'sleep-guard-off' : 'sleep-guard-on'}`, {method: 'POST'}); await renderModules(); toast(on ? (typeof t==='function'?t('Sleep guard')+': '+t('Off'):'Sleep guard off') : (typeof t==='function'?t('Sleep guard')+': '+t('On'):'Sleep guard on')); }
   catch (e) { toast(e.message, true); }
 }
+
+async function openSleepGuardWizard(prefillId) {
+  if (!modules) { try { modules = await api('modules'); } catch (e) { toast(e.message, true); return; } }
+  const all = (modules.apps || []).filter(x => x.installed && x.kind === 'app' && x.port > 0);
+  const guarded = () => all.filter(x => x.sleepGuard?.enabled);
+  let step = 1;
+  let selected = prefillId && all.some(x => x.id === prefillId) ? prefillId : (guarded()[0]?.id || all[0]?.id || '');
+  let minutes = 15;
+  try {
+    if (!Number.isFinite(Number(connectionSettings.sleepGuardMinutes))) {
+      const s = await api('settings');
+      connectionSettings.sleepGuardMinutes = s.sleepGuardMinutes ?? 15;
+    }
+  } catch {}
+  const defaultMin = Math.max(1, Math.min(240, parseInt(connectionSettings.sleepGuardMinutes, 10) || 15));
+  const selectedApp = () => all.find(x => x.id === selected);
+  minutes = selectedApp()?.sleepGuard?.enabled ? (selectedApp().sleepGuard.minutes || defaultMin) : defaultMin;
+  const dlg = $('#modal'), form = $('#modalForm');
+  const render = () => {
+    const app = selectedApp();
+    const sg = app?.sleepGuard || {};
+    const isGuarded = !!sg.enabled;
+    const count = guarded().length;
+    const presets = [5, 15, 30, 60, 120];
+    const stepper = `<div class="stepper" aria-label="${esc(t('Sleep guard'))}">
+      <button type="button" disabled ${step===1?'aria-current="step"':''} class="${step>1?'done':''}><span class="num">${step>1?icon('check'):'1'}</span>${esc(t('Choose an app'))}</button>
+      <button type="button" disabled ${step===2?'aria-current="step"':''}><span class="num">2</span>${esc(t('Idle timeout (minutes)'))}</button>
+    </div>`;
+    const list = all.length ? `<div class="sg-pick" role="listbox" aria-label="${esc(t('Choose an app'))}">
+      ${all.map(x => {
+        const on = !!x.sleepGuard?.enabled;
+        const meta = on ? `${t('Guarded')} · ${t('%1 min', x.sleepGuard?.minutes || defaultMin)}` : t('Off');
+        const sel = x.id === selected;
+        return `<button type="button" class="sg-opt" data-act="sgPick" data-id="${esc(x.id)}" aria-pressed="${sel?'true':'false'}">
+          <span class="sg-opt-icon">${moduleAvatar(x.id)}</span>
+          <span class="sg-opt-body"><div class="sg-opt-name" translate="no">${esc(x.name)}</div><div class="sg-opt-meta">${esc(meta)}</div></span>
+          ${sel ? `<span class="sg-opt-mark" aria-hidden="true">${icon('check')}</span>` : ''}
+        </button>`;
+      }).join('')}
+    </div>` : `<div class="notice info">${icon('modules')}<span>${esc(t('No installed apps with a port yet.'))}</span></div>`;
+    const step1 = `<div class="sg-wiz">
+      <div class="sg-muted">${esc(t('Choose an installed app to sleep when it is idle.'))}</div>
+      ${list}
+    </div>`;
+    const step2App = app ? `<div class="sg-summary">
+      <span class="sg-opt-icon">${moduleAvatar(app.id)}</span>
+      <div class="grow"><div class="sg-opt-name" translate="no">${esc(app.name)}</div><div class="sg-opt-meta">${esc(isGuarded ? t('Guarded') + ' · ' + t('%1 min', sg.minutes || defaultMin) : t('Off'))}</div></div>
+      ${isGuarded ? `<span class="badge ok">${esc(t('On'))}</span>` : ''}
+    </div>` : '';
+    const step2 = `<div class="sg-wiz">
+      <div class="sg-muted">${esc(t('How long should it stay idle before sleeping?'))}</div>
+      ${step2App}
+      <div class="sg-presets" aria-label="${esc(t('Minutes of inactivity'))}">
+        ${presets.map(m => `<button type="button" class="btn sm ${Number(minutes)===m?'primary':''}" data-act="sgPreset" data-min="${m}">${esc(t('%1 min', m))}</button>`).join('')}
+      </div>
+      <label class="field">${esc(t('Minutes of inactivity'))}
+        <input id="sgMinutes" type="number" min="1" max="240" step="1" value="${esc(String(minutes || defaultMin))}">
+        <span class="hint">${esc(t('Default: %1 min', defaultMin))}</span>
+      </label>
+    </div>`;
+    form.innerHTML = `<div class="dlg-head"><div style="display:flex;align-items:center;gap:12px;min-width:0"><span class="avatar module-avatar" aria-hidden="true" style="color:var(--accent)">${icon('moon')}</span><div style="min-width:0"><h3 id="modalTitle" style="margin:0">${esc(t('Sleep guard'))}</h3><div class="hint">${esc(count ? t('%1 guarded', count) : t('Stops selected apps when idle and wakes them on the next connection.'))}</div></div></div><button class="btn ghost icon" type="button" data-act="closeModal" aria-label="${esc(t('Close'))}">${icon('x')}</button></div>
+      <div class="dlg-body">${stepper}${step === 1 ? step1 : step2}</div>
+      <div class="dlg-foot wizfoot">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${step === 2 && app && isGuarded ? `<button class="btn danger" type="button" data-act="sgTurnOff" data-id="${esc(app.id)}">${esc(t('Turn off sleep guard'))}</button>` : ''}
+        </div>
+        <div style="display:flex;gap:8px;margin-left:auto;flex-wrap:wrap">
+          ${step === 2 ? `<button class="btn" type="button" data-act="sgBack">${esc(t('Back'))}</button>` : `<button class="btn" type="button" data-act="closeModal">${esc(t('Cancel'))}</button>`}
+          ${step === 1 ? `<button class="btn primary" type="button" data-act="sgNext" ${!selected || !all.length ? 'disabled' : ''}>${esc(t('Next'))}</button>` : `<button class="btn primary" type="button" data-act="sgSave" data-id="${esc(app?.id || '')}" ${!app ? 'disabled' : ''}>${esc(t('Save'))}</button>`}
+        </div>
+      </div>`;
+    form.onsubmit = e => e.preventDefault();
+    dlg.returnValue = '';
+    if (!dlg.open) dlg.showModal();
+  };
+  openSleepGuardWizard._state = {
+    get selected() { return selected; },
+    get minutes() { return minutes; },
+    get all() { return all; },
+    setSelected(id) { selected = id; const a = selectedApp(); minutes = a?.sleepGuard?.enabled ? (a.sleepGuard.minutes || defaultMin) : (minutes || defaultMin); render(); },
+    setMinutes(v) { minutes = v; render(); },
+    setStep(v) { step = v; if (step === 2) { const a = selectedApp(); if (a) minutes = a.sleepGuard?.enabled ? (a.sleepGuard.minutes || defaultMin) : (minutes || defaultMin); } render(); },
+    rerender: render,
+    close() { if (dlg.open) dlg.close(); },
+  };
+  render();
+}
+
+async function sleepGuardWizardSave(id) {
+  const s = openSleepGuardWizard._state;
+  const raw = $('#sgMinutes')?.value;
+  const minutes = Math.max(1, Math.min(240, parseInt(raw, 10) || (s?.minutes) || 15));
+  if (!id) return;
+  try {
+    await api(`modules/${encodeURIComponent(id)}/sleep-guard-on`, {method: 'POST', body: {minutes}});
+    if (s) s.close();
+    await renderModules();
+    toast(t('Sleep guard saved'));
+  } catch (e) { toast(e.message, true); }
+}
+
+async function sleepGuardWizardOff(id) {
+  if (!id) return;
+  const s = openSleepGuardWizard._state;
+  try {
+    await api(`modules/${encodeURIComponent(id)}/sleep-guard-off`, {method: 'POST'});
+    if (s) s.close();
+    await renderModules();
+    toast(t('Sleep guard turned off'));
+  } catch (e) { toast(e.message, true); }
+}
 async function removeMod(x) {
   const r = await ask({
     title: `Remove ${x.name}?`, confirm: 'Remove', danger: true,
@@ -7817,6 +7960,13 @@ const ACT = {
   removeMod: b => removeMod(findMod(b.dataset.id)),
   modGate: b => modGate(findMod(b.dataset.id)),
   sleepGuard: b => sleepGuardToggle(findMod(b.dataset.id)),
+  sleepGuardWizard: b => openSleepGuardWizard(b?.dataset?.id || ''),
+  sgPick: b => { const s = openSleepGuardWizard._state; if (!s) return; s.setSelected(b.dataset.id); },
+  sgPreset: b => { const s = openSleepGuardWizard._state; if (!s) return; s.setMinutes(Math.max(1, Math.min(240, parseInt(b.dataset.min, 10) || 15))); },
+  sgNext: () => { const s = openSleepGuardWizard._state; if (!s) return; const a = s.all.find(x => x.id === s.selected); if (!a) return; if (!s.minutes) s.setMinutes(a.sleepGuard?.minutes || connectionSettings.sleepGuardMinutes || 15); s.setStep(2); },
+  sgBack: () => { const s = openSleepGuardWizard._state; if (!s) return; s.setStep(1); },
+  sgSave: b => sleepGuardWizardSave(b.dataset.id),
+  sgTurnOff: b => sleepGuardWizardOff(b.dataset.id),
   startOrder: b => startOrderEdit(b.dataset.id),
   mcEula: () => minecraftEula(),
   mcSettings: () => minecraftSettings(),
@@ -8615,9 +8765,15 @@ const PAINT = {
       const br = b.state === 'running' ? 0 : b.enabled ? 1 : 2;
       return ar-br || (a.name||'').localeCompare(b.name||'');
     });
-    if (!items.length) { setHTML(el, wEmpty('modules', t('No apps running.'), '#modules', t('Explore modules'))); return; }
+    const guarded = (mods.apps || []).filter(x => x && x.installed && x.sleepGuard?.enabled);
+    const sgTile = '<div class="app-tile sg-tile">'
+      + '<button type="button" class="app-open" data-act="sleepGuardWizard" aria-label="'+esc(t('Sleep guard'))+'">'
+      + '<span class="app-icon">'+icon('moon')+'<span class="app-dot '+(guarded.length ? 'running' : 'off')+'"></span></span>'
+      + '<span class="app-name">'+esc(t('Sleep guard'))+'</span>'
+      + '<span class="app-status muted">'+esc(guarded.length ? t('%1 guarded', guarded.length) : t('Set up'))+'</span>'
+      + '</button></div>';
     const statusLabel = (x) => { const sg=x.sleepGuard||{}; if (sg.enabled && sg.state==='sleeping') return t('Sleeping'); if (sg.enabled && sg.state==='waking') return t('Waking'); const st=x.state || (x.enabled ? 'stopped' : 'off'); return st === 'running' ? t('Running') : (st === 'failed' || st === 'backoff') ? t('Error') : (st === 'starting') ? t('Starting') : (st === 'stopping') ? t('Stopping') : (st === 'off' || st === 'stopped') ? t('Stopped') : t('Off'); };
-    setHTML(el, '<div class="apps-grid">' + items.map(x => {
+    setHTML(el, '<div class="apps-grid">' + sgTile + items.map(x => {
       const sg = x.sleepGuard || {};
       const sleeping = sg.enabled && sg.state === 'sleeping';
       const waking = sg.enabled && sg.state === 'waking';
@@ -8637,7 +8793,9 @@ const PAINT = {
         + '</a>'
         + '<button class="app-menu-btn" data-act="appMenu" data-id="'+esc(x.id)+'" aria-label="'+esc(x.name)+' menu" aria-haspopup="menu">'+icon('more')+'</button>'
         + '</div>';
-    }).join('') + '</div><div class="apps-foot"><a class="btn ghost sm" href="#modules">' + icon('modules') + esc(t('Store')) + '</a></div>');
+    }).join('') + '</div>'
+    + (!items.length ? `<div class="hint" style="margin-top:10px">${esc(t('No apps running.'))}</div>` : '')
+    + '<div class="apps-foot"><a class="btn ghost sm" href="#modules">' + icon('modules') + esc(t('Store')) + '</a></div>');
   }},
   health: {shell: () => '<div class="health-strip" id="ovHealth"><span class="dot"></span><span>Connecting to your home server…</span></div>', paint: (el) => ovData && paintHealth(el, ovData), bare: true},
   vitals: {shell: () => `<div class="stats" id="ovStats">${tileSkel.repeat(6)}</div>`, paint: el => ovData && paintVitals(el, ovData), bare: true},
@@ -13695,7 +13853,7 @@ const viewerCopy = {
 };
 const viewerText = () => viewerCopy[moduleConnectionLocale()] || viewerCopy.en;
 /** Buttons a viewer may still press: look and feel, signing out and closing dialogs. */
-const VIEWER_ACTS = new Set(['modFilter', 'modCategory', 'modDetails', 'closeModal', 'theme', 'themeMode', 'logout', 'toggleJob', 'retry', 'closeLogs', 'closeGuide', 'guide', 'guideGo', 'guideStep', 'closePreview', 'liveClose']);
+const VIEWER_ACTS = new Set(['modFilter', 'modCategory', 'modDetails', 'closeModal', 'theme', 'themeMode', 'logout', 'toggleJob', 'retry', 'closeLogs', 'closeGuide', 'guide', 'guideGo', 'guideStep', 'closePreview', 'liveClose', 'sleepGuardWizard', 'sgPick', 'sgPreset', 'sgNext', 'sgBack']);
 const viewerBlocks = act => document.documentElement.dataset.role === 'viewer' && !VIEWER_ACTS.has(act);
 function setRole(role) {
   const on = role === 'viewer', t = viewerText();

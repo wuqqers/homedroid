@@ -15,7 +15,14 @@ object SleepGuardCore {
 
     enum class State { OFF, SLEEPING, WAKING, AWAKE }
 
-    fun normalizeMinutes(value: Int): Int = value.coerceIn(MIN_MINUTES, MAX_MINUTES)
+    fun normalizeMinutes(value: Int): Int = when {
+        value <= 0 -> DEFAULT_MINUTES
+        value > MAX_MINUTES -> MAX_MINUTES
+        else -> value
+    }
+
+    fun resolveMinutes(overrideMinutes: Int?, fallbackMinutes: Int): Int =
+        normalizeMinutes(overrideMinutes ?: normalizeMinutes(fallbackMinutes))
 
     fun shouldSleep(idleMs: Long, timeoutMinutes: Int, hasConnections: Boolean): Boolean {
         if (hasConnections) return false
@@ -44,7 +51,7 @@ object SleepGuardCore {
         val name = esc(appName)
         return """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="3">
+<meta http-equiv="Refresh" content="3">
 <title>$name - starting</title>
 <style>
 body{font:16px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f7fb;color:#1a1d21}

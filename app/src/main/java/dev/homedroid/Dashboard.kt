@@ -641,7 +641,7 @@ class Dashboard(private val ctx: Context) {
                 .put("startAfterUser", jsonArray(cfg.startAfter(a.id)))
                 .put("setupNotice", SetupNoticeCore.visible(a.setupNotice, installed, apps.dataDir(a)))
                 .put("custom", a.custom)
-                .put("sleepGuard", JSONObject().put("enabled", a.id in cfg.sleepGuardApps).put("minutes", cfg.sleepGuardMinutes).put("state", SleepGuard.instance?.state(a.id)?.name?.lowercase() ?: if (a.id in cfg.sleepGuardApps) "awake" else "off"))
+                .put("sleepGuard", JSONObject().put("enabled", a.id in cfg.sleepGuardApps).put("minutes", cfg.sleepGuardMinutesFor(a.id)).put("state", SleepGuard.instance?.state(a.id)?.name?.lowercase() ?: if (a.id in cfg.sleepGuardApps) "awake" else "off"))
             if (a.custom) o.put("image", a.images["server"] ?: "")
             var mcState: MinecraftCore.State? = null
             if (installed) {
@@ -1220,12 +1220,24 @@ class Dashboard(private val ctx: Context) {
             }
             "sleep-guard-on", "sleep-guard-off" -> {
                 if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed")
-                cfg.sleepGuardApps = if (action == "sleep-guard-on") cfg.sleepGuardApps + app.id else cfg.sleepGuardApps - app.id
-                if (action == "sleep-guard-off") {
+                val body = try { r.json() } catch (_: Exception) { return Response.error(400, "Invalid request body") }
+                if (action == "sleep-guard-on") {
+                    if (body.has("minutes")) {
+                        val raw = body.opt("minutes")
+                        val minutes = when (raw) {
+                            is Number -> if (raw.toDouble() % 1.0 != 0.0) null else raw.toInt()
+                            else -> null
+                        }
+                        if (minutes == null) return Response.error(400, "minutes must be a whole number")
+                        cfg.setSleepGuardMinutesFor(app.id, minutes)
+                    }
+                    cfg.sleepGuardApps = cfg.sleepGuardApps + app.id
+                    SleepGuard.instance?.noteActivity(app.id)
+                } else {
+                    cfg.sleepGuardApps = cfg.sleepGuardApps - app.id
+                    cfg.setSleepGuardMinutesFor(app.id, null)
                     SleepingApps.markAwake(app.id)
                     ServerService.reconcile(ctx)
-                } else {
-                    SleepGuard.instance?.noteActivity(app.id)
                 }
             }
             else -> return Response.error(400, "unknown action $action")

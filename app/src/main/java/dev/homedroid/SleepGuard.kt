@@ -92,10 +92,11 @@ class SleepGuard(private val ctx: Context, private val paths: Paths) {
     }
 
     private fun checkIdle(app: AppDef, rt: Runtime, cfg: Config) {
+        val minutes = cfg.sleepGuardMinutesFor(app.id)
         if (app.gate != null) {
             // Gate owns public port; only sleep when backend has no activity and not in use.
             val idleMs = System.currentTimeMillis() - rt.lastActivityMs
-            if (SleepGuardCore.shouldSleep(idleMs, cfg.sleepGuardMinutes, hasConnections(app.gate.internalPort))) {
+            if (SleepGuardCore.shouldSleep(idleMs, minutes, hasConnections(app.gate.internalPort))) {
                 sleepNow(app, rt, "idle")
             } else if (hasConnections(app.gate.internalPort)) {
                 rt.lastActivityMs = System.currentTimeMillis()
@@ -110,7 +111,7 @@ class SleepGuard(private val ctx: Context, private val paths: Paths) {
             return
         }
         val idleMs = System.currentTimeMillis() - rt.lastActivityMs
-        if (SleepGuardCore.shouldSleep(idleMs, cfg.sleepGuardMinutes, false)) {
+        if (SleepGuardCore.shouldSleep(idleMs, minutes, false)) {
             sleepNow(app, rt, "idle")
         } else {
             rt.state = SleepGuardCore.State.AWAKE

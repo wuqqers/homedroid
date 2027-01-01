@@ -126,6 +126,7 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
     storageTotalMb: 228_000, storageFreeMb: self ? 93_760 : 140_200,
     metrics: {cpu: 6, cpuTemp: 41, batteryTemp: 33.5, rx: 42_000, tx: 9_000, cores: 8},
     autostart: true, memoryOnlyLogs: false, sshPort: 8022, appsDns: '',
+    sleepGuardApps: [], sleepGuardMinutes: 15, sleepGuardPerApp: {},
     cameraEnabled: true, wolEnabled: self, solverEnabled: false,
     ir: {available: self, enabled: false, ranges: [{min: 30000, max: 60000}], sent: []},
     root: {enabled: false, granted: null, detail: '', features: Object.fromEntries(ROOT_FEATURE_IDS.map(id => [id, {enabled: false, settings: {}, last: null}]))},
@@ -522,6 +523,8 @@ function modules(p) {
     }
     if (a.installed && def.gate) o.gate = {enabled: !a.gateOff, ungated: false};
     o.services = serviceNames(def);
+    const sgEnabled = (p.sleepGuardApps || []).includes(def.id);
+    o.sleepGuard = {enabled: sgEnabled, minutes: (p.sleepGuardPerApp && p.sleepGuardPerApp[def.id]) || p.sleepGuardMinutes || 15, state: sgEnabled ? ((p.sleepGuardState && p.sleepGuardState[def.id]) || 'awake') : 'off'};
     if (a.installed && a.enabled && def.id === 'minecraft' && !p.minecraft.eula) {
       // The run script exits on the EULA gate, so the supervisor reports a crash loop.
       return {...o, state: 'backoff', restarts: 3};
@@ -605,7 +608,7 @@ function deployJson(p, x, withState = true) {
 }
 const deploys = p => p.deploys.map(x => deployJson(p, x));
 
-const settings = p => ({autostart: p.autostart, memoryOnlyLogs: p.memoryOnlyLogs, cameraEnabled: p.cameraEnabled, wolEnabled: p.wolEnabled, irEnabled: p.ir.enabled && p.ir.available, dashboardPort: 8800, sshPort: p.sshPort, appsDns: p.appsDns, webPort: 8080, viewerPasswordSet: Boolean(p.viewerPassword)});
+const settings = p => ({autostart: p.autostart, memoryOnlyLogs: p.memoryOnlyLogs, cameraEnabled: p.cameraEnabled, wolEnabled: p.wolEnabled, irEnabled: p.ir.enabled && p.ir.available, dashboardPort: 8800, sshPort: p.sshPort, appsDns: p.appsDns, webPort: 8080, viewerPasswordSet: Boolean(p.viewerPassword), sleepGuardMinutes: p.sleepGuardMinutes ?? 15});
 
 const LOG_LINES = {
   sshd: () => pick(['Accepted publickey for u0_a312 from 192.168.1.23', 'session opened', 'sftp subsystem started', 'Connection closed by 192.168.1.23']),

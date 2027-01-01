@@ -103,6 +103,11 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       if (ips.length > 3 || ips.some(ip => !net.isIP(ip))) fail(400, 'Enter up to three IP addresses, like 1.1.1.1, 9.9.9.9');
       p.appsDns = ips.join(', ');
     }
+    if ('sleepGuardMinutes' in b) {
+      const m = Number(b.sleepGuardMinutes);
+      if (!Number.isInteger(m)) fail(400, 'Invalid sleep guard timeout');
+      p.sleepGuardMinutes = m <= 0 ? 15 : Math.min(240, m);
+    }
     for (const k of ['autostart', 'memoryOnlyLogs', 'sshPort']) if (k in b) p[k] = b[k];
     if (b.password) {
       p.password = b.password;
@@ -211,6 +216,21 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       a.notice = `Admin account created; ${a.def.name} is now reachable on your network.`;
       F.serviceNames(a.def).forEach(n => F.bump(p, n));
       return {ok: true, configured: true, exposedToLan: true, ready: true};
+    }
+    if (action === 'sleep-guard-on' || action === 'sleep-guard-off') {
+      if (!a.installed) fail(409, `${a.def.name} isn't installed`);
+      if (action === 'sleep-guard-on') {
+        if (b && 'minutes' in b) {
+          const m = Number(b.minutes);
+          if (!Number.isInteger(m)) fail(400, 'minutes must be a whole number');
+          p.sleepGuardPerApp = {...(p.sleepGuardPerApp || {}), [id]: m <= 0 ? 15 : Math.min(240, m)};
+        }
+        p.sleepGuardApps = [...new Set([...(p.sleepGuardApps || []), id])];
+      } else {
+        p.sleepGuardApps = (p.sleepGuardApps || []).filter(x => x !== id);
+        const next = {...(p.sleepGuardPerApp || {})}; delete next[id]; p.sleepGuardPerApp = next;
+      }
+      return ok;
     }
     if (!['install', 'update', 'remove', 'clear'].includes(action)) fail(404, 'Unknown module action');
     if (['update', 'clear'].includes(action) && !a.installed) fail(409, `${a.def.name} isn't installed`);
