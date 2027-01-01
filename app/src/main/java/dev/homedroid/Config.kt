@@ -314,6 +314,16 @@ class Config(ctx: Context) {
         get() = prefs.getStringSet("gate_off", null)?.toSet().orEmpty()
         set(v) = prefs.edit().putStringSet("gate_off", v).apply()
 
+    /** Apps managed by the on-demand sleep guard (stopped when idle, woken on connection). */
+    var sleepGuardApps: Set<String>
+        get() = prefs.getStringSet("sleep_guard_apps", null)?.toSet().orEmpty()
+        set(v) = prefs.edit().putStringSet("sleep_guard_apps", v).apply()
+
+    /** Idle minutes before a guarded app is stopped. */
+    var sleepGuardMinutes: Int
+        get() = SleepGuardCore.normalizeMinutes(prefs.getInt("sleep_guard_minutes", SleepGuardCore.DEFAULT_MINUTES))
+        set(v) = prefs.edit().putInt("sleep_guard_minutes", SleepGuardCore.normalizeMinutes(v)).apply()
+
     /** When the dashboard password was last used as a Bearer token (deprecated); 0 never. */
     var passwordBearerUsed: Long
         get() = prefs.getLong("password_bearer_used", 0)

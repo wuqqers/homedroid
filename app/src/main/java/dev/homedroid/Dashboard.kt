@@ -119,7 +119,11 @@ class Dashboard(private val ctx: Context) {
                 val check = gateAuths.getOrPut(app.id) { GateAuth(spec.auth, { alpineFile(spec.authFile) }, spec.internalPort) }
                 val gate = AppGate(app.name, app.port, spec.internalPort, check, spec.rewriteHost, COOKIE,
                     session = { r -> synchronized(auth) { auth.session(r.cookie(COOKIE)) } },
-                    login = ::gateLogin, allowed = firewall::allows, enforce = { app.id !in cfg.gateOff })
+                    login = ::gateLogin, allowed = firewall::allows, enforce = { app.id !in cfg.gateOff },
+                    sleeping = { SleepGuard.instance?.isSleeping(app.id) == true },
+                    waking = { SleepGuard.instance?.isWaking(app.id) == true },
+                    wake = { SleepGuard.instance?.wake(app.id) },
+                    noteActivity = { SleepGuard.instance?.noteActivity(app.id) })
                 try {
                     gate.start()
                     gates[app.id] = gate
@@ -637,6 +641,7 @@ class Dashboard(private val ctx: Context) {
                 .put("startAfterUser", jsonArray(cfg.startAfter(a.id)))
                 .put("setupNotice", SetupNoticeCore.visible(a.setupNotice, installed, apps.dataDir(a)))
                 .put("custom", a.custom)
+                .put("sleepGuard", JSONObject().put("enabled", a.id in cfg.sleepGuardApps).put("minutes", cfg.sleepGuardMinutes).put("state", SleepGuard.instance?.state(a.id)?.name?.lowercase() ?: if (a.id in cfg.sleepGuardApps) "awake" else "off"))
             if (a.custom) o.put("image", a.images["server"] ?: "")
             var mcState: MinecraftCore.State? = null
             if (installed) {
@@ -1210,7 +1215,18 @@ class Dashboard(private val ctx: Context) {
             "start-after" -> return setStartAfter(app, r)
             "enable", "disable" -> {
                 cfg.setDisabled(app.id, action == "disable")
+                if (action == "disable") { SleepingApps.markAwake(app.id) }
                 ServerService.reconcile(ctx)
+            }
+            "sleep-guard-on", "sleep-guard-off" -> {
+                if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed")
+                cfg.sleepGuardApps = if (action == "sleep-guard-on") cfg.sleepGuardApps + app.id else cfg.sleepGuardApps - app.id
+                if (action == "sleep-guard-off") {
+                    SleepingApps.markAwake(app.id)
+                    ServerService.reconcile(ctx)
+                } else {
+                    SleepGuard.instance?.noteActivity(app.id)
+                }
             }
             else -> return Response.error(400, "unknown action $action")
         }
@@ -1458,6 +1474,7 @@ class Dashboard(private val ctx: Context) {
         .put("dashboardPort", cfg.dashboardPort).put("sshPort", cfg.sshPort).put("webPort", cfg.webPort)
         .put("appsDns", cfg.appsDns).put("memoryOnlyLogs", cfg.memoryOnlyLogs)
         .put("viewerPasswordSet", cfg.viewerPasswordHash.isNotEmpty())
+        .put("sleepGuardMinutes", cfg.sleepGuardMinutes)
 
     private fun saveSettings(r: Request): Response = synchronized(auth) {
         val body = r.json()
@@ -1482,6 +1499,10 @@ class Dashboard(private val ctx: Context) {
                 ?: return Response.error(400, "Enter up to three IP addresses, like 1.1.1.1, 9.9.9.9")
             cfg.appsDns = dns.joinToString(", ")
             Thread({ runCatching { Alpine(ctx, paths).refresh() } }, "dns").start()
+        }
+        if (body.has("sleepGuardMinutes")) {
+            val minutes = body.optInt("sleepGuardMinutes", SleepGuardCore.DEFAULT_MINUTES)
+            cfg.sleepGuardMinutes = SleepGuardCore.normalizeMinutes(minutes)
         }
         if (body.has("sshPort")) {
             val port = body.optInt("sshPort", -1)

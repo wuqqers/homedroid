@@ -194,6 +194,10 @@ class AppGate(
     /** The dashboard firewall: a gate login gives a dashboard session, so it applies to logging in. */
     private val allowed: (Request) -> Boolean = { true },
     private val enforce: () -> Boolean = { true },
+    private val sleeping: () -> Boolean = { false },
+    private val waking: () -> Boolean = { false },
+    private val wake: () -> Unit = {},
+    private val noteActivity: () -> Unit = {},
     bindAddress: InetAddress? = null,
 ) {
     // Its own pool: long polls and WebSockets each hold a thread, and never the dashboard's.
@@ -223,7 +227,14 @@ class AppGate(
     private fun handle(r: Request): Response {
         if (r.target.any { it <= ' ' || it.code == 127 }) return Response.error(400, "bad request")
         val signedIn = signedIn(r)
-        if (!enforce()) return proxied(r, signedIn, null)
+        if (!enforce()) {
+            if (sleeping() || waking()) {
+                wake()
+                return wakingResponse()
+            }
+            noteActivity()
+            return proxied(r, signedIn, null)
+        }
         var action = GateCore.decide(r.method, r.path, r.headers["accept"], signedIn)
         var verified: GateAuth.Result? = null
         if (!signedIn && !r.path.startsWith(GateCore.PREFIX)) {
@@ -239,6 +250,10 @@ class AppGate(
         }
         if ((action == GateCore.Action.LOGIN_PAGE || action == GateCore.Action.LOGIN_POST) && !allowed(r))
             return Response.error(403, "This address is blocked by the dashboard firewall")
+        if ((action == GateCore.Action.PROXY || action == GateCore.Action.REDIRECT_TO_LOGIN || action == GateCore.Action.UNAUTHORIZED) && (sleeping() || waking())) {
+            wake()
+            return wakingResponse()
+        }
         return when (action) {
             GateCore.Action.LOGIN_PAGE -> html(200, GateCore.loginPage(name, GateCore.safeNext(r.query["next"]), null, GateCore.copy(r.headers["accept-language"])))
             GateCore.Action.LOGIN_POST -> {
@@ -255,8 +270,16 @@ class AppGate(
             }
             GateCore.Action.REDIRECT_TO_LOGIN -> Response(302, ByteArray(0), "text/plain", mapOf("Location" to GateCore.loginUrl(r.target)))
             GateCore.Action.UNAUTHORIZED -> Response.error(401, "Log in to the Homedroid dashboard first")
-            GateCore.Action.PROXY -> proxied(r, signedIn, verified)
+            GateCore.Action.PROXY -> {
+                noteActivity()
+                proxied(r, signedIn, verified)
+            }
         }
+    }
+
+    private fun wakingResponse(): Response {
+        val body = SleepGuardCore.wakeHtml(name).toByteArray(Charsets.UTF_8)
+        return Response(503, body, "text/html; charset=utf-8", mapOf("Cache-Control" to "no-store", "Retry-After" to "3"))
     }
 
     /** Passes [r] on, closing the connection once what allowed it no longer does. */

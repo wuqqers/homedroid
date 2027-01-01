@@ -67,7 +67,7 @@ object Services {
         val known = apps.catalog.map { it.id }.toSet()
         val catalog = apps.catalog.associate { it.id to it.after }
         val user = known.associateWith { c.startAfter(it) }.filterValues { it.isNotEmpty() }
-        val running = apps.installed().filterNot { c.isDisabled(it.id) || it.id in skipAppIds }
+        val running = apps.installed().filterNot { c.isDisabled(it.id) || it.id in skipAppIds || SleepingApps.contains(it.id) }
         return StartOrderCore.waits(
             StartOrderCore.effective(catalog, user, known),
             running.associate { it.id to it.serviceNames },
@@ -116,7 +116,7 @@ object Services {
             for (d in deploys.all()) deploys.spec(d, alpine)?.let(::add)
             val procEnv = alpine.processEnv()
             val apps = Apps(ctx, p)
-            for (app in apps.installed().filterNot { c.isDisabled(it.id) || it.id in skipAppIds }) {
+            for (app in apps.installed().filterNot { c.isDisabled(it.id) || it.id in skipAppIds || SleepingApps.contains(it.id) }) {
                 val dir = app.storagePath?.let { c.storageDir(app) }
                 if (app.services.isEmpty()) {
                     val binds = if (dir != null) listOf(dir to app.storagePath!!) else emptyList()

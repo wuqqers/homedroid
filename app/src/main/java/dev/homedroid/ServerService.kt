@@ -243,6 +243,7 @@ class ServerService : Service() {
                 Jobs.line("dashboard could not start: ${e.message}")
             }
         }
+        SleepGuard.start(this, Paths(this))
         current = this
         // IPCam comes back if it was armed when the server last stopped.
         val process = android.app.ActivityManager.RunningAppProcessInfo()
@@ -319,6 +320,7 @@ class ServerService : Service() {
         scheduler.shutdownNow()
         worker.execute(::shutdown)
         CameraService.stop(this)
+        SleepGuard.stopInstance()
         dashboard?.stop()
         val app = applicationContext
         Thread({ runCatching { StatusWidget.refresh(app) } }, "widget").start()

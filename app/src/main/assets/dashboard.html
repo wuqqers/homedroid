@@ -1795,6 +1795,10 @@ html[data-skin^="el-capitane"] * { scrollbar-width: thin; scrollbar-color: color
           <label class="field">SSH port<input id="settingsSshPort" type="number" min="1024" max="65535" step="1" required aria-describedby="sshPortHelp"><span class="hint" id="sshPortHelp">1024–65535. Changing this restarts SSH; reconnect with the new port.</span></label>
           <label class="field">App DNS servers<input id="settingsAppsDns" placeholder="Automatic" spellcheck="false" autocomplete="off" aria-describedby="appsDnsHelp"><span class="hint" id="appsDnsHelp">If app installs fail with DNS errors, try 1.1.1.1, 9.9.9.9. Up to three IP addresses, separated by commas. Leave empty for automatic DNS.</span></label>
         </div>
+        <h2>App sleep guard</h2>
+        <div class="ai-row">
+          <label class="field">Idle timeout (minutes)<input id="settingsSleepGuardMinutes" type="number" min="1" max="240" step="1" required aria-describedby="sleepGuardHelp"><span class="hint" id="sleepGuardHelp">Stops selected apps when idle and wakes them on the next connection.</span></label>
+        </div>
         <h2>Dashboard password</h2>
         <label class="field">Current password<input id="currentPassword" type="password" autocomplete="current-password"></label>
         <label class="field">New password<input id="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Leave blank to keep current password"></label>
@@ -2338,6 +2342,14 @@ const DASH_ROWS = [
   ['Install apps and services on your phone. Everything runs locally, with one-tap updates.', 'Instale apps e serviços no seu celular. Tudo roda localmente, com atualizações em um toque.', 'ثبّت التطبيقات والخدمات على هاتفك. يعمل كل شيء محليًا، مع تحديثات بلمسة واحدة.', 'Устанавливайте приложения и службы на телефон. Всё работает локально, обновления — в одно касание.', 'Installiere Apps und Dienste auf deinem Handy. Alles läuft lokal, mit Updates per Fingertipp.', 'Telefonuna uygulamalar ve hizmetler kur. Her şey yerelde çalışır, güncellemeler tek dokunuşla yapılır.'],
   ['Your phone. Your apps.', 'Seu celular. Seus apps.', 'هاتفك. تطبيقاتك.', 'Ваш телефон. Ваши приложения.', 'Dein Handy. Deine Apps.', 'Telefonun. Uygulamaların.'],
   ['Discover local apps for media, files, automation and security.', 'Descubra apps locais para mídia, arquivos, automação e segurança.', 'اكتشف تطبيقات محلية للوسائط والملفات والأتمتة والأمان.', 'Находите локальные приложения для медиа, файлов, автоматизации и безопасности.', 'Entdecke lokale Apps für Medien, Dateien, Automatisierung und Sicherheit.', 'Medya, dosyalar, otomasyon ve güvenlik için yerel uygulamaları keşfet.'],
+  ['Sleep guard', 'Proteção de suspensão', 'حارس السكون', 'Страж сна', 'Ruhewächter', 'Uyku bekçisi'],
+  ['Stops selected apps when idle and wakes them on the next connection.', 'Para apps selecionados quando ociosos e os ativa na próxima conexão.', 'يوقف التطبيقات المحددة عند الخمول ويوقظها عند الاتصال التالي.', 'Останавливает выбранные приложения при простое и пробуждает их при следующем подключении.', 'Stoppt ausgewählte Apps bei Inaktivität und weckt sie bei der nächsten Verbindung.', 'Seçili uygulamaları boştayken durdurur ve sonraki bağlantıda uyandırır.'],
+  ['Sleep when idle', 'Suspender quando ocioso', 'إيقاف عند الخمول', 'Сон при простое', 'Im Leerlauf schlafen', 'Boştayken uyut'],
+  ['Wakes on the next connection, then sleeps after inactivity.', 'Ativa na próxima conexão e volta a suspender após inatividade.', 'يستيقظ عند الاتصال التالي ثم ينام بعد الخمول.', 'Просыпается при следующем подключении и снова засыпает после простоя.', 'Wacht bei der nächsten Verbindung auf und schläft nach Inaktivität wieder ein.', 'Sonraki bağlantıda uyanır, hareketsizlikten sonra tekrar uyur.'],
+  ['Sleeping', 'Suspenso', 'نائم', 'Спит', 'Schläft', 'Uyuyor'],
+  ['Waking', 'Ativando', 'يستيقظ', 'Пробуждение', 'Wacht auf', 'Uyanıyor'],
+  ['Idle timeout (minutes)', 'Tempo limite ocioso (minutos)', 'مهلة الخمول (دقائق)', 'Тайм-аут простоя (минуты)', 'Leerlauf-Zeitlimit (Minuten)', 'Boşta kalma süresi (dakika)'],
+  ['App sleep guard', 'Proteção de suspensão de apps', 'حارس سكون التطبيقات', 'Страж сна приложений', 'App-Ruhewächter', 'Uygulama uyku bekçisi'],
   ['Search', 'Buscar', 'بحث', 'Поиск', 'Suchen', 'Ara'],
   ['Search apps', 'Buscar apps', 'بحث عن التطبيقات', 'Поиск приложений', 'Apps suchen', 'Uygulama ara'],
   ['Add widget', 'Adicionar widget', 'إضافة عنصر واجهة', 'Добавить виджет', 'Widget hinzufügen', 'Widget ekle'],
@@ -5630,7 +5642,14 @@ function modCard(x) {
   const localized = localizedModules[x.id]?.[locale];
   const loginCopy = APP_LOGIN_COPY[locale] || APP_LOGIN_COPY.en;
   const notice = localizeModuleNotice(x, locale);
-  const state = !x.installed ? '<span class="badge plain">Not installed</span>' : x.state === 'stopping' ? badge(x.state, x.restarts) : !x.enabled ? '<span class="badge">off</span>' : badge(x.state, x.restarts);
+  const sg = x.sleepGuard || {};
+  const sgOn = !!sg.enabled;
+  const sgState = sg.state || 'off';
+  const state = !x.installed ? '<span class="badge plain">Not installed</span>'
+    : sgOn && sgState === 'sleeping' ? `<span class="badge stopping">${esc(typeof t === 'function' ? t('Sleeping') : 'Sleeping')}</span>`
+    : sgOn && sgState === 'waking' ? `<span class="badge starting">${esc(typeof t === 'function' ? t('Waking') : 'Waking')}</span>`
+    : x.state === 'stopping' ? badge(x.state, x.restarts)
+    : !x.enabled ? '<span class="badge">off</span>' : badge(x.state, x.restarts);
   const chips = [];
   if (x.custom) chips.push(`<span class="chip">${icon('modules')}Custom</span>`);
   if (x.custom && x.image) chips.push(`<span class="chip" title="${esc(x.image)}"><span class="ellipsis mono" translate="no">${esc(x.image)}</span></span>`);
@@ -5640,8 +5659,9 @@ function modCard(x) {
   const waitsFor = x.installed ? startAfterNames(x) : [];
   if (waitsFor.length) chips.push(`<span class="chip" title="Waits for these modules to accept connections before it starts">${icon('port')}Starts after: <span class="ellipsis" translate="no">${esc(waitsFor.join(', '))}</span></span>`);
   if (x.storageLabel) chips.push(`<span class="chip" title="${esc(x.storageDir || 'Inside the app')}">${icon('disk')}<span class="ellipsis">${esc(x.storageLabel)}: ${esc(x.storageDir || 'inside the app')}</span></span>`);
+  if (sgOn) chips.push(`<span class="chip">${esc(typeof t === 'function' ? t('Sleep guard') : 'Sleep guard')}: ${esc(String(sg.minutes || 15))} min</span>`);
   const needsLogin = x.installed && x.enabled && x.state === 'running' && !!x.loginSetup?.pending;
-  const openable = x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false && !needsLogin;
+  const openable = x.installed && x.enabled && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false && !needsLogin && (x.state === 'running' || (sgOn && (sgState === 'sleeping' || sgState === 'waking')));
   return `<div class="card mod">
     <div class="mod-head">
       ${moduleAvatar(x.id)}
@@ -5681,6 +5701,7 @@ function modCard(x) {
       ${x.kind === 'app' && x.installed ? `
         ${x.id === 'minecraft' ? '' : modUpdateBtn(x, busy)}
         ${x.custom ? `<button class="btn ghost sm" data-act="editCustomMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('edit')}Edit</button>` : ''}
+        <button class="btn ghost sm" data-act="sleepGuard" data-id="${esc(x.id)}">${esc(sgOn ? (typeof t==='function'?t('Sleep guard'):'Sleep guard') : (typeof t==='function'?t('Sleep when idle'):'Sleep when idle'))}</button>
         <button class="btn ghost sm" style="margin-left:auto" data-act="startOrder" data-id="${esc(x.id)}">${icon('settings')}Start order</button>
         <button class="btn ghost sm" data-act="clearMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>Clear data</button>
         <button class="btn ghost sm danger" data-act="removeMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('trash')}Remove</button>` : ''}
@@ -5764,18 +5785,26 @@ function modDetails(id) {
   const dlg = $('#modal'), form = $('#modalForm');
   form.onsubmit = null;
   const cat = (STORE_CATEGORIES.find(c => c[0] === modCategoryOf(x)) || [])[1] || t('System');
-  const status = !x.installed ? t('Not installed') : (x.state === 'running' ? t('Running') : x.state === 'stopped' || !x.enabled ? t('Stopped') : (x.state || t('Off')));
-  const openable = x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false && !x.loginSetup?.pending;
+  const sg = x.sleepGuard || {};
+  const sgOn = !!sg.enabled;
+  const sgState = sg.state || 'off';
+  const status = !x.installed ? t('Not installed')
+    : sgOn && sgState === 'sleeping' ? t('Sleeping')
+    : sgOn && sgState === 'waking' ? t('Waking')
+    : (x.state === 'running' ? t('Running') : x.state === 'stopped' || !x.enabled ? t('Stopped') : (x.state || t('Off')));
+  const openable = x.installed && x.enabled && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false && !x.loginSetup?.pending && (x.state === 'running' || (sgOn && (sgState === 'sleeping' || sgState === 'waking')));
   form.innerHTML = `<div class="dlg-head"><div style="display:flex;align-items:center;gap:12px;min-width:0">${moduleAvatar(x.id)}<div style="min-width:0"><h3 id="modalTitle" style="margin:0" translate="no">${esc(x.name)}</h3><div class="hint">${esc(t(cat))} · ${esc(status)}</div></div></div><button class="btn ghost icon" type="button" data-act="closeModal" aria-label="${esc(t('Close'))}">${icon('x')}</button></div>
     <div class="dlg-body" style="display:grid;gap:12px">
       <div>${esc(x.description || '')}</div>
       ${x.image ? `<div class="hint">Image: <span class="mono" translate="no">${esc(x.image)}</span></div>` : ''}
-      <div class="chips">${x.port ? `<span class="chip">${icon('port')}Port ${esc(String(x.port))}</span>` : ''}${x.size ? `<span class="chip">${icon('download')}${esc(x.size)}</span>` : ''}${x.installed ? `<span class="chip">${icon('check')}${esc(status)}</span>` : ''}</div>
+      <div class="chips">${x.port ? `<span class="chip">${icon('port')}Port ${esc(String(x.port))}</span>` : ''}${x.size ? `<span class="chip">${icon('download')}${esc(x.size)}</span>` : ''}${x.installed ? `<span class="chip">${icon('check')}${esc(status)}</span>` : ''}${sgOn ? `<span class="chip">${esc(t('Sleep guard'))}: ${esc(String(sg.minutes || 15))} min</span>` : ''}</div>
       ${x.update?.status ? `<div class="hint">Update: ${esc(x.update.status)}${x.update.installedVersion ? ` (${esc(x.update.installedVersion)})` : ''}${x.update.availableVersion ? ` → ${esc(x.update.availableVersion)}` : ''}</div>` : ''}
+      ${x.kind === 'app' && x.installed ? `<div class="hint">${esc(t('Wakes on the next connection, then sleeps after inactivity.'))}</div>` : ''}
     </div>
     <div class="dlg-foot">
       ${openable ? `<a class="btn primary" href="${appUrl(x.port)}" target="_blank" rel="noopener">${icon('external')}${esc(t('Open'))}</a>` : ''}
       ${!x.installed ? `<button class="btn primary" type="button" data-act="install" data-id="${esc(x.id)}">${icon('download')}${esc(t('Install'))}</button>` : ''}
+      ${x.kind === 'app' && x.installed ? `<button class="btn" type="button" data-act="sleepGuard" data-id="${esc(x.id)}">${esc(sgOn ? t('Sleep guard') + ': ' + t('On') : t('Sleep when idle'))}</button>` : ''}
       <button class="btn" type="button" data-act="closeModal">${esc(t('Close'))}</button>
     </div>`;
   dlg.returnValue = '';
@@ -5810,6 +5839,12 @@ async function modGate(x) {
   if (off && !await ask({title: `Turn off the Homedroid login for ${x.name}?`, confirm: 'Turn off', danger: true,
     text: "Anyone on the network can then reach this page without the Homedroid password, and control the app if it has no password of its own. Use this only if a script or app can no longer connect."})) return;
   try { await api(`modules/${encodeURIComponent(x.id)}/${off ? 'gate-off' : 'gate-on'}`, {method: 'POST'}); await renderModules(); }
+  catch (e) { toast(e.message, true); }
+}
+async function sleepGuardToggle(x) {
+  if (!x) return;
+  const on = !!x.sleepGuard?.enabled;
+  try { await api(`modules/${encodeURIComponent(x.id)}/${on ? 'sleep-guard-off' : 'sleep-guard-on'}`, {method: 'POST'}); await renderModules(); toast(on ? (typeof t==='function'?t('Sleep guard')+': '+t('Off'):'Sleep guard off') : (typeof t==='function'?t('Sleep guard')+': '+t('On'):'Sleep guard on')); }
   catch (e) { toast(e.message, true); }
 }
 async function removeMod(x) {
@@ -7781,6 +7816,7 @@ const ACT = {
   clearMod: b => clearMod(findMod(b.dataset.id)),
   removeMod: b => removeMod(findMod(b.dataset.id)),
   modGate: b => modGate(findMod(b.dataset.id)),
+  sleepGuard: b => sleepGuardToggle(findMod(b.dataset.id)),
   startOrder: b => startOrderEdit(b.dataset.id),
   mcEula: () => minecraftEula(),
   mcSettings: () => minecraftSettings(),
@@ -13023,6 +13059,7 @@ async function renderSettings() {
     if (!settingsDirty.has('settingsMemoryLogs')) $('#settingsMemoryLogs').checked = !!data.memoryOnlyLogs;
     if (!settingsDirty.has('settingsSshPort')) $('#settingsSshPort').value = data.sshPort || 8022;
     if (!settingsDirty.has('settingsAppsDns')) $('#settingsAppsDns').value = data.appsDns || '';
+    if (!settingsDirty.has('settingsSleepGuardMinutes')) $('#settingsSleepGuardMinutes').value = data.sleepGuardMinutes || 15;
     $('#settingsConnections').textContent = `Dashboard: ${data.dashboardPort} · SSH: ${data.sshPort} · Web hosting: ${data.webPort}`;
     globalThis.renderViewerStatus?.(data); // defined by the Viewer access section below
     settingsLoaded = true;
@@ -13037,7 +13074,7 @@ $('#settingsForm').onsubmit = async e => {
   }
   $('#saveSettings').disabled = true;
   try {
-    await api('settings', {method: 'POST', body: {autostart: $('#settingsAutostart').checked, memoryOnlyLogs: $('#settingsMemoryLogs').checked, sshPort: Number($('#settingsSshPort').value), appsDns: $('#settingsAppsDns').value.trim(), password, currentPassword: $('#currentPassword').value}});
+    await api('settings', {method: 'POST', body: {autostart: $('#settingsAutostart').checked, memoryOnlyLogs: $('#settingsMemoryLogs').checked, sshPort: Number($('#settingsSshPort').value), appsDns: $('#settingsAppsDns').value.trim(), sleepGuardMinutes: Number($('#settingsSleepGuardMinutes').value), password, currentPassword: $('#currentPassword').value}});
     $('#currentPassword').value = ''; $('#newPassword').value = ''; $('#confirmPassword').value = '';
     settingsDirty.clear(); settingsLoaded = false; await renderSettings();
     $('#settingsMessage').textContent = password ? 'Settings saved. Other sessions have been signed out. The phone now shows the new password.' : 'Settings saved';
