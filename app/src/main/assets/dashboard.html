@@ -13059,7 +13059,7 @@ async function renderSettings() {
     if (!settingsDirty.has('settingsMemoryLogs')) $('#settingsMemoryLogs').checked = !!data.memoryOnlyLogs;
     if (!settingsDirty.has('settingsSshPort')) $('#settingsSshPort').value = data.sshPort || 8022;
     if (!settingsDirty.has('settingsAppsDns')) $('#settingsAppsDns').value = data.appsDns || '';
-    if (!settingsDirty.has('settingsSleepGuardMinutes')) $('#settingsSleepGuardMinutes').value = data.sleepGuardMinutes || 15;
+    if (!settingsDirty.has('settingsSleepGuardMinutes')) $('#settingsSleepGuardMinutes').value = data.sleepGuardMinutes ?? 15;
     $('#settingsConnections').textContent = `Dashboard: ${data.dashboardPort} · SSH: ${data.sshPort} · Web hosting: ${data.webPort}`;
     globalThis.renderViewerStatus?.(data); // defined by the Viewer access section below
     settingsLoaded = true;
@@ -13074,7 +13074,8 @@ $('#settingsForm').onsubmit = async e => {
   }
   $('#saveSettings').disabled = true;
   try {
-    await api('settings', {method: 'POST', body: {autostart: $('#settingsAutostart').checked, memoryOnlyLogs: $('#settingsMemoryLogs').checked, sshPort: Number($('#settingsSshPort').value), appsDns: $('#settingsAppsDns').value.trim(), sleepGuardMinutes: Number($('#settingsSleepGuardMinutes').value), password, currentPassword: $('#currentPassword').value}});
+    const sleepGuardMinutes = Math.max(1, Math.min(240, parseInt($('#settingsSleepGuardMinutes').value, 10) || 15));
+    await api('settings', {method: 'POST', body: {autostart: $('#settingsAutostart').checked, memoryOnlyLogs: $('#settingsMemoryLogs').checked, sshPort: Number($('#settingsSshPort').value), appsDns: $('#settingsAppsDns').value.trim(), sleepGuardMinutes, password, currentPassword: $('#currentPassword').value}});
     $('#currentPassword').value = ''; $('#newPassword').value = ''; $('#confirmPassword').value = '';
     settingsDirty.clear(); settingsLoaded = false; await renderSettings();
     $('#settingsMessage').textContent = password ? 'Settings saved. Other sessions have been signed out. The phone now shows the new password.' : 'Settings saved';
